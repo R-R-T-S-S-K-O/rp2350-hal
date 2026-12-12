@@ -1,0 +1,18 @@
+{
+    "clangd.arguments": [
+        "--compile-commands-dir=${workspaceFolder}/.build",
+        "--clang-tidy",
+        "--background-index",
+        "--header-insertion=never"
+    ],
+    "[c]": {
+        "editor.defaultFormatter": "xaver.clang-format"
+    },
+    "[cpp]": {
+        "editor.defaultFormatter": "xaver.clang-format"
+    },
+    "clang-format.style": "file",
+    "clang-format.fallbackStyle": "none",
+    "editor.formatOnSave": true,
+    "C_Cpp.intelliSenseEngine": "disabled"
+}

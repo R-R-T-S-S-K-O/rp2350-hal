@@ -1,0 +1,9 @@
+//! FFI bindings and safe abstractions for the RP2350 Hardware Abstraction Layer.
+
+#![no_std]
+#![deny(warnings)]
+
+unsafe extern "C" {
+    /// Returns the packed semantic version of the underlying C `rp2350-hal` library.
+    pub fn rp2350_hal_version() -> u32;
+}
