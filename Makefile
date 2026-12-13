@@ -1,5 +1,16 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Copyright (c) 2026 R.R.T.S.S.K.O
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 RUST_BUILD_DIR := ./rust/target
 C_ASM_BUILD_DIR := ./.build
+VENV_DIR := .venv
+VENV_PIP := $(VENV_DIR)/bin/pip
+
 RV32_CMAKE_TOOLCHAIN := cmake/toolchains/rv32-toolchain.cmake
 
 NINJA_BIN := $(shell ls ~/.pico-sdk/ninja/*/ninja 2>/dev/null | head -n 1)
@@ -19,7 +30,7 @@ else
 	$(error Unsupported BUILD_ARCH='$(BUILD_ARCH)'. Use 'riscv' or 'arm')
 endif
 
-.PHONY: clean all build
+.PHONY: clean all build setup
 
 all:
 	$(MAKE) clean
@@ -32,6 +43,12 @@ build:
 		-DCMAKE_MAKE_PROGRAM=$(NINJA_BIN) \
 		$(CMAKE_EXTRA_FLAGS)
 	cmake --build $(C_ASM_BUILD_DIR)
+
+# It's intended to be runned only once
+setup:
+	python3 -m venv $(VENV_DIR)
+	$(VENV_PIP) install --upgrade pip
+	$(VENV_PIP) install --upgrade cmake ninja
 
 clean:
 	@if [ -d "$(RUST_BUILD_DIR)" ]; then \

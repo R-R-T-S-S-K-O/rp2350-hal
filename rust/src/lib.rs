@@ -1,6 +1,6 @@
 //! FFI bindings and safe abstractions for the RP2350 Hardware Abstraction Layer.
 
-#![no_std]
+#![cfg_attr(not(test), no_std)]
 #![deny(warnings)]
 
 unsafe extern "C" {

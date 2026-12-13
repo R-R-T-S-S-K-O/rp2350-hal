@@ -1,5 +1,5 @@
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -15,6 +15,11 @@ fn main() {
         .cflag("")
         .asmflag("")
         .always_configure(false);
+
+    let pico_ninja = Path::new("/home/ale/.pico-sdk/ninja/v1.13.2/ninja");
+    if pico_ninja.exists() {
+        cfg.define("CMAKE_MAKE_PROGRAM", pico_ninja);
+    }
 
     if target.contains("riscv32") {
         let toolchain = hal_root.join("cmake/toolchains/rv32-toolchain.cmake");
