@@ -85,6 +85,7 @@ if(TARGET_ARCH STREQUAL "riscv32")
     target_sources(rp2350-hal
         PRIVATE
             src/riscv/riscv_picobin_block.S
+            src/rp2350_hal.c
     )
 
     target_link_options(rp2350-hal
