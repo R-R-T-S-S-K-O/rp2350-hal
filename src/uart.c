@@ -1,3 +1,8 @@
+/**
+ * @file uart.c
+ * @brief 
+ */
+
 #include <stdint.h>
 
 #include "uart/uart.h"
