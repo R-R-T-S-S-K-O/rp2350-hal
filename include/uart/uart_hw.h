@@ -45,7 +45,7 @@
 #define UARTLCR_H_OFFSET            (0x0000002CUL)
 #define UARTCR_OFFSET               (0x00000030UL)
 
-/* UART Bitmasks & Constants *7
+/* UART Bitmasks & Constants */
 
 /* UARTDR: Data Register */
 #define UARTDR_DATA_MASK            (0x000000FFUL)
