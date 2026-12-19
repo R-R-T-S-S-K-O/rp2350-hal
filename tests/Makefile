@@ -4,12 +4,12 @@ TARGET_NAME_RV32 := $(basename $(notdir $(TARGET_JSON_RV32)))
 BIN_NAME         := rp2350-test-bin
 FIRMWARE_RV32    := target/$(TARGET_NAME_RV32)/debug/$(BIN_NAME)
 
-.PHONY: all setup build test test_rv32
+.PHONY: all setup build test test_rv32 clean
 
 all: test
 
 setup:
-	sudo dnf install qemu-system-riscv
+	sudo dnf install qemu-system-riscv gdb
 
 build:
 	RUSTC_BOOTSTRAP=1 cargo build --target $(TARGET_JSON_RV32) -Z build-std=core -Z json-target-spec

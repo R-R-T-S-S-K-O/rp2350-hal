@@ -31,13 +31,17 @@ else
 	$(error Unsupported BUILD_ARCH='$(BUILD_ARCH)'. Use 'riscv' or 'arm')
 endif
 
-.PHONY: clean all build setup tests
+QEMU_RV32     ?= qemu-system-riscv32
+GDB_RV32      ?= gdb
+GDB_PORT      ?= 1234
+TEST_ELF_RV32 := $(TEST_DIR)/target/riscv32imac-rp2350-hazard3/debug/rp2350-test-bin
+
+.PHONY: clean all build setup tests tests_dbg dbg_rv32
 
 all:
 	@printf "\033[1;32mPreparing Project...\033[0m\n"
 	$(MAKE) clean
 	$(MAKE) build
-
 
 build:
 	@mkdir -p "$(C_ASM_BUILD_DIR)"
@@ -47,8 +51,31 @@ build:
 		$(CMAKE_EXTRA_FLAGS)
 	cmake --build $(C_ASM_BUILD_DIR)
 
-tests:
-	$(MAKE) -C tests
+tests: build
+	$(MAKE) -C $(TEST_DIR) test_rv32
+
+tests_dbg: dbg_rv32
+
+dbg_rv32: build
+	@$(MAKE) -C $(TEST_DIR) build
+	@test -f "$(TEST_ELF_RV32)" || { printf "Missing ELF: %s\n" "$(TEST_ELF_RV32)" >&2; exit 1; }
+	@$(QEMU_RV32) -machine virt -cpu rv32,zba=true,zbb=true,zbs=true,zcb=true \
+		-bios none -nographic -kernel "$(TEST_ELF_RV32)" -s -S >/tmp/qemu-rv32.log 2>&1 & \
+	QEMU_PID=$$!; \
+	trap 'kill $$QEMU_PID 2>/dev/null || true; wait $$QEMU_PID 2>/dev/null || true' EXIT; \
+	for i in $$(seq 1 30); do \
+		if (echo >/dev/tcp/127.0.0.1/$(GDB_PORT)) 2>/dev/null; then break; fi; \
+		sleep 0.1; \
+	done; \
+	$(GDB_RV32) -q \
+		-ex "set architecture riscv:rv32" \
+		-ex "target remote 127.0.0.1:$(GDB_PORT)" \
+		-ex "b main" -ex "c" \
+		-ex "b init_uart0" -ex "c" \
+		-ex "finish" \
+		-ex "printf \"init_uart0 exit code (a0) = %d (0x%x)\\n\", \$$a0, \$$a0" \
+		-ex "info registers ra sp pc" \
+		"$(TEST_ELF_RV32)"
 
 # It's intended to be runned only once
 setup:
@@ -69,4 +96,4 @@ clean:
 	fi
 
 	cargo clean --manifest-path ./rust/Cargo.toml
-	$(MAKE) -C tests clean
+	$(MAKE) -C $(TEST_DIR) clean

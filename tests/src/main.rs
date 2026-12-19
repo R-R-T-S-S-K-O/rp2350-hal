@@ -17,6 +17,7 @@ global_asm!(
 pub extern "C" fn main() -> ! {
     // SAFETY: FFI call into the static RP2350 HAL library; no mutable state or aliasing invariants violated.
     let _version = unsafe { rp2350_hal::rp2350_hal_version() };
+    let _uart = unsafe {rp2350_hal::init_uart0()};
 
     loop {
         core::hint::spin_loop();
