@@ -1,0 +1,11 @@
+[package]
+name = "rp2350-hal-test"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rp2350-hal = { path = "../rust" }
+
+[[bin]]
+name = "rp2350-test-bin"
+path = "src/main.rs"

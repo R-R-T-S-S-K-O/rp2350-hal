@@ -10,6 +10,7 @@ RUST_BUILD_DIR := ./rust/target
 C_ASM_BUILD_DIR := ./.build
 VENV_DIR := .venv
 VENV_PIP := $(VENV_DIR)/bin/pip
+TEST_DIR := ./tests
 
 RV32_CMAKE_TOOLCHAIN := cmake/toolchains/rv32-toolchain.cmake
 
@@ -30,11 +31,13 @@ else
 	$(error Unsupported BUILD_ARCH='$(BUILD_ARCH)'. Use 'riscv' or 'arm')
 endif
 
-.PHONY: clean all build setup
+.PHONY: clean all build setup tests
 
 all:
+	@printf "\033[1;32mPreparing Project...\033[0m\n"
 	$(MAKE) clean
 	$(MAKE) build
+
 
 build:
 	@mkdir -p "$(C_ASM_BUILD_DIR)"
@@ -44,11 +47,16 @@ build:
 		$(CMAKE_EXTRA_FLAGS)
 	cmake --build $(C_ASM_BUILD_DIR)
 
+tests:
+	$(MAKE) -C tests
+
 # It's intended to be runned only once
 setup:
 	python3 -m venv $(VENV_DIR)
 	$(VENV_PIP) install --upgrade pip
 	$(VENV_PIP) install --upgrade cmake ninja
+	@printf "\033[1;32mPreparing Tests...\033[0m\n"
+	$(MAKE) -C $(TEST_DIR) setup
 
 clean:
 	@if [ -d "$(RUST_BUILD_DIR)" ]; then \
@@ -59,3 +67,6 @@ clean:
 		printf "Cleaning $(C_ASM_BUILD_DIR)...\n"; \
 		rm -rf "$(C_ASM_BUILD_DIR)"; \
 	fi
+
+	cargo clean --manifest-path ./rust/Cargo.toml
+	$(MAKE) -C tests clean
