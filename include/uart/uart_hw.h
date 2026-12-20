@@ -1,4 +1,4 @@
-/** 
+/**
  * @file uart_hw.h
  * @brief Memory map definitions and low-level register addresses/bitmasks for the RP2350 UART.
  */
@@ -14,6 +14,10 @@
 #define RESETS_BASE_ADDR            (0x40020000UL)
 #define IO_BANK0_BASE_ADDR          (0x40028000UL)
 #define PADS_BANK0_BASE_ADDR        (0x40038000UL)
+#define CLOCKS_BASE_ADDR            (0x40010000UL)
+
+/* Atomic Register Alias Offsets */
+#define RESETS_CLR_OFFSET           (0x3000UL)
 
 /* RESETS Registers & Bitmasks */
 #define RESETS_RESET_OFFSET         (0x00000000UL)
@@ -23,6 +27,20 @@
 #define PADS_BANK0_RESET_MASK       (1UL << 9)
 #define UART0_RESET_MASK            (1UL << 26)
 #define UART1_RESET_MASK            (1UL << 27)
+
+/* Clocks Register & Bitmask */
+#define CLK_PERI_CTRL_OFFSET        (0x00000048UL)
+#define CLK_PERI_DIV_OFFSET         (0x0000004CUL)
+#define CLK_PERI_SELECTED_OFFSET    (0x00000050UL)
+
+#define CLK_PERI_AUXSRC_POS         (5U)
+#define CLK_PERI_AUXSRC_MASK        (0x7UL << CLK_PERI_AUXSRC_POS)
+#define CLK_PERI_KILL_BIT           (1UL << 10)
+#define CLK_PERI_ENABLE_BIT         (1UL << 11)
+#define CLK_PERI_ENABLED_BIT        (1UL << 28)
+
+#define CLK_PERI_DIV_INT_POS        (16U)
+#define CLK_PERI_DIV_INT_MASK       (0x3UL << CLK_PERI_DIV_INT_POS)
 
 /* IO_BANK0 & PADS_BANK0 Offsets, Shifts & Bitmasks */
 #define IO_BANK0_GPIO_CTRL_BASE     (0x00000004UL)
@@ -44,6 +62,7 @@
 #define UARTFBRD_OFFSET             (0x00000028UL)
 #define UARTLCR_H_OFFSET            (0x0000002CUL)
 #define UARTCR_OFFSET               (0x00000030UL)
+#define UARTDMACR_OFFSET            (0x00000048UL)
 
 /* UART Bitmasks & Constants */
 

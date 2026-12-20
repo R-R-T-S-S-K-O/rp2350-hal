@@ -28,4 +28,10 @@ typedef enum
  */
 uart_status_t init_uart0(void);
 
+/**
+ * @brief Initializes UART1
+ * @return UART_OK on success, or RESET_TIMEOUT on timeout.
+ */
+uart_status_t init_uart1(void);
+
 #endif /* UART_H */
