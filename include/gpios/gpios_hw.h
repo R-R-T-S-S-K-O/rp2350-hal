@@ -40,10 +40,6 @@
 #define RESET_IO_BANK0              (1UL << 6)
 #define RESET_PADS_BANK0            (1UL << 9)
 
-/* GPIO Register Macros (for pins 0-31) */
-#define IO_GPIO_CTRL(n)             (IO_BANK0_BASE_ADDR + IO_BANK0_GPIO0_CTRL_OFFSET + ((unsigned long)(n) * IO_BANK0_GPIO_STRIDE))
-#define PADS_GPIO(n)                (PADS_BANK0_BASE_ADDR + PADS_BANK0_GPIO0_OFFSET + ((unsigned long)(n) * PADS_BANK0_GPIO_STRIDE))
-
 /* SIO Registers */
 #define SIO_GPIO_IN                 (SIO_BASE_ADDR + SIO_GPIO_IN_OFFSET)
 #define SIO_GPIO_OUT_SET            (SIO_BASE_ADDR + SIO_GPIO_OUT_SET_OFFSET)
