@@ -25,8 +25,18 @@
 #define UART1_RESET_MASK                (1UL << 27)
 
 /* Clocks Register & Bitmask */
-#define CLK_PERI_CTRL_OFFSET            (0x00000048UL) /* FIXME: duplicate with clocks_hw.h */
-#define CLK_PERI_ENABLE_BIT             (1UL << 11)
+#define CLK_PERI_CTRL_OFFSET        (0x00000048UL)
+#define CLK_PERI_DIV_OFFSET         (0x0000004CUL)
+#define CLK_PERI_SELECTED_OFFSET    (0x00000050UL)
+
+#define CLK_PERI_AUXSRC_POS         (5U)
+#define CLK_PERI_AUXSRC_MASK        (0x7UL << CLK_PERI_AUXSRC_POS)
+#define CLK_PERI_KILL_BIT           (1UL << 10)
+#define CLK_PERI_ENABLE_BIT         (1UL << 11)
+#define CLK_PERI_ENABLED_BIT        (1UL << 28)
+
+#define CLK_PERI_DIV_INT_POS        (16U)
+#define CLK_PERI_DIV_INT_MASK       (0x3UL << CLK_PERI_DIV_INT_POS)
 
 /* PL011 Register Offsets (verified against RP2350.svd) */
 #define UART_DR_OFFSET                  (0x00000000UL)
