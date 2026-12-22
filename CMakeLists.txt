@@ -84,6 +84,7 @@ endif()
 if(TARGET_ARCH STREQUAL "riscv32")
     target_sources(rp2350-hal
         PRIVATE
+            src/gpios.c
             src/riscv/riscv_picobin_block.S
             src/uart.c
             src/rp2350_hal.c
