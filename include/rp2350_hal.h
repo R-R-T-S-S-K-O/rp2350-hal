@@ -5,6 +5,8 @@
 extern "C" {
 #endif
 
+uint32_t rp2350_hal_version(void);
+
 #if defined(__riscv)
     /* RISCV files inclusion*/
 #elif defined(__arm__) || defined(__aarch64__)
