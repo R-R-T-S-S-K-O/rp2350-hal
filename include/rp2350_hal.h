@@ -5,8 +5,6 @@
 extern "C" {
 #endif
 
-#include <gpios/gpios.h>
-
 uint32_t rp2350_hal_version(void);
 
 #if defined(__riscv)
