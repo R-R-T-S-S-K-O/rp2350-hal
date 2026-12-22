@@ -11,10 +11,22 @@
 /* Peripheral Base Addresses (verified against RP2350.svd) */
 #define UART0_BASE_ADDR                 (0x40070000UL)
 #define UART1_BASE_ADDR                 (0x40078000UL)
+#define RESETS_BASE_ADDR                (0x40020000UL) /* FIXME: duplicate with gpios_hw.h */
+#define CLOCKS_BASE_ADDR                (0x40010000UL) /* FIXME: duplicate with clocks_hw.h */
 
-/* UART Reset Bitmasks in RESETS (FIXME: move to shared resets_hw.h) */
+/* Atomic Register Alias Offsets */
+#define RESETS_CLR_OFFSET               (0x3000UL)
+
+/* RESETS Registers & Bitmasks */
+#define RESETS_RESET_OFFSET             (0x00000000UL)
+#define RESETS_RESET_DONE_OFFSET        (0x00000008UL)
+
 #define UART0_RESET_MASK                (1UL << 26)
 #define UART1_RESET_MASK                (1UL << 27)
+
+/* Clocks Register & Bitmask */
+#define CLK_PERI_CTRL_OFFSET            (0x00000048UL) /* FIXME: duplicate with clocks_hw.h */
+#define CLK_PERI_ENABLE_BIT             (1UL << 11)
 
 /* PL011 Register Offsets (verified against RP2350.svd) */
 #define UART_DR_OFFSET                  (0x00000000UL)
