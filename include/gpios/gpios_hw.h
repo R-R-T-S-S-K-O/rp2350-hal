@@ -82,10 +82,10 @@
 #define IO_CTRL_INOVER_MASK             (0x3UL << 16)
 #define IO_CTRL_IRQOVER_MASK            (0x3UL << 28)
 
-/* FUNCSEL Values (UART0 TX/RX verified; UART1 checked against RP2350.svd) */
-#define IO_CTRL_FUNCSEL_UART0_RX        (1UL)
+/* FUNCSEL Values (verified against RP2350.svd: uart0/uart1 TX & RX = 2) */
+#define IO_CTRL_FUNCSEL_UART0_RX        (2UL)
 #define IO_CTRL_FUNCSEL_UART0_TX        (2UL)
 #define IO_CTRL_FUNCSEL_UART1_TX        (2UL)
-#define IO_CTRL_FUNCSEL_UART1_RX        (1UL)
+#define IO_CTRL_FUNCSEL_UART1_RX        (2UL)
 
 #endif /* GPIOS_HW_H */
