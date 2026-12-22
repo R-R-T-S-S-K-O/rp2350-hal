@@ -1,6 +1,6 @@
 /**
  * @file uart_hw.h
- * @brief Memory map definitions and low-level register addresses/bitmasks for the RP2350 UART.
+ * @brief RP2350 PL011 UART0/UART1 hardware register offsets and bitmasks.
  */
 
 #ifndef UART_HW_H
@@ -8,84 +8,69 @@
 
 #include <stdint.h>
 
-/* Peripheral Base Addresses */
-#define UART0_BASE_ADDR             (0x40070000UL)
-#define UART1_BASE_ADDR             (0x40078000UL)
-#define RESETS_BASE_ADDR            (0x40020000UL)
-#define IO_BANK0_BASE_ADDR          (0x40028000UL)
-#define PADS_BANK0_BASE_ADDR        (0x40038000UL)
-#define CLOCKS_BASE_ADDR            (0x40010000UL)
+/* Peripheral Base Addresses (verified against RP2350.svd) */
+#define UART0_BASE_ADDR                 (0x40070000UL)
+#define UART1_BASE_ADDR                 (0x40078000UL)
+#define RESETS_BASE_ADDR                (0x40020000UL) /* FIXME: duplicate with gpios_hw.h */
+#define CLOCKS_BASE_ADDR                (0x40010000UL) /* FIXME: duplicate with clocks_hw.h */
 
 /* Atomic Register Alias Offsets */
-#define RESETS_CLR_OFFSET           (0x3000UL)
+#define RESETS_CLR_OFFSET               (0x3000UL)
 
 /* RESETS Registers & Bitmasks */
-#define RESETS_RESET_OFFSET         (0x00000000UL)
-#define RESETS_RESET_DONE_OFFSET    (0x00000008UL)
+#define RESETS_RESET_OFFSET             (0x00000000UL)
+#define RESETS_RESET_DONE_OFFSET        (0x00000008UL)
 
-#define IO_BANK0_RESET_MASK         (1UL << 6)
-#define PADS_BANK0_RESET_MASK       (1UL << 9)
-#define UART0_RESET_MASK            (1UL << 26)
-#define UART1_RESET_MASK            (1UL << 27)
+#define UART0_RESET_MASK                (1UL << 26)
+#define UART1_RESET_MASK                (1UL << 27)
 
 /* Clocks Register & Bitmask */
-#define CLK_PERI_CTRL_OFFSET        (0x00000048UL) /* Verifica contro RP2350.svd */
-#define CLK_PERI_ENABLE_BIT         (1UL << 11)
+#define CLK_PERI_CTRL_OFFSET            (0x00000048UL) /* FIXME: duplicate with clocks_hw.h */
+#define CLK_PERI_ENABLE_BIT             (1UL << 11)
 
-/* IO_BANK0 & PADS_BANK0 Offsets, Shifts & Bitmasks */
-#define IO_BANK0_GPIO_CTRL_BASE     (0x00000004UL)
-#define IO_BANK0_GPIO_CTRL_STRIDE   (0x00000008UL)
-#define IO_BANK0_FUNCSEL_POS        (0U)
-#define IO_BANK0_FUNCSEL_MASK       (0x0000001FUL)
-#define IO_BANK0_FUNCSEL_UART       (2UL)
+/* PL011 Register Offsets (verified against RP2350.svd) */
+#define UART_DR_OFFSET                  (0x00000000UL)
+#define UART_FR_OFFSET                  (0x00000018UL)
+#define UART_IBRD_OFFSET                (0x00000024UL)
+#define UART_FBRD_OFFSET                (0x00000028UL)
+#define UART_LCR_H_OFFSET               (0x0000002CUL)
+#define UART_CR_OFFSET                  (0x00000030UL)
+#define UART_IMSC_OFFSET                (0x00000038UL)
+#define UART_ICR_OFFSET                 (0x00000044UL)
+#define UART_DMACR_OFFSET               (0x00000048UL)
 
-#define PADS_BANK0_GPIO_BASE        (0x00000004UL)
-#define PADS_BANK0_GPIO_STRIDE      (0x00000004UL)
-#define PADS_BANK0_IE_MASK          (1UL << 6)
-#define PADS_BANK0_OD_MASK          (1UL << 7)
-#define PADS_BANK0_ISO_MASK         (1UL << 8)
+/* UARTDR Bitmasks & Shifts (verified against RP2350.svd) */
+#define UART_DR_DATA_MASK               (0x000000FFUL)
+#define UART_DR_FE_BIT                  (1UL << 8)
+#define UART_DR_PE_BIT                  (1UL << 9)
+#define UART_DR_BE_BIT                  (1UL << 10)
+#define UART_DR_OE_BIT                  (1UL << 11)
 
-/* UART Register Offsets */
-#define UARTDR_OFFSET               (0x00000000UL)
-#define UARTFR_OFFSET               (0x00000018UL)
-#define UARTIBRD_OFFSET             (0x00000024UL)
-#define UARTFBRD_OFFSET             (0x00000028UL)
-#define UARTLCR_H_OFFSET            (0x0000002CUL)
-#define UARTCR_OFFSET               (0x00000030UL)
-#define UARTDMACR_OFFSET            (0x00000048UL)
+/* UARTFR Bitmasks (verified against RP2350.svd) */
+#define UART_FR_BUSY_BIT                (1UL << 3)
+#define UART_FR_RXFE_BIT                (1UL << 4)
+#define UART_FR_TXFF_BIT                (1UL << 5)
+#define UART_FR_RXFF_BIT                (1UL << 6)
+#define UART_FR_TXFE_BIT                (1UL << 7)
 
-/* UART Bitmasks & Constants */
+/* UARTIBRD / UARTFBRD Bitmasks (verified against RP2350.svd) */
+#define UART_IBRD_DIVINT_MASK           (0x0000FFFFUL)
+#define UART_FBRD_DIVFRAC_MASK          (0x0000003FUL)
 
-/* UARTDR: Data Register */
-#define UARTDR_DATA_MASK            (0x000000FFUL)
-#define UARTDR_FE_MASK              (1UL << 8)
-#define UARTDR_PE_MASK              (1UL << 9)
-#define UARTDR_BE_MASK              (1UL << 10)
-#define UARTDR_OE_MASK              (1UL << 11)
+/* UARTLCR_H Bitmasks & Shifts (verified against RP2350.svd) */
+#define UART_LCR_H_BRK_BIT              (1UL << 0)
+#define UART_LCR_H_PEN_BIT              (1UL << 1)
+#define UART_LCR_H_EPS_BIT              (1UL << 2)
+#define UART_LCR_H_STP2_BIT             (1UL << 3)
+#define UART_LCR_H_FEN_BIT              (1UL << 4)
+#define UART_LCR_H_WLEN_SHIFT           (5U)
+#define UART_LCR_H_WLEN_MASK            (0x3UL << UART_LCR_H_WLEN_SHIFT)
+#define UART_LCR_H_WLEN_8BIT            (0x3UL << UART_LCR_H_WLEN_SHIFT)
+#define UART_LCR_H_SPS_BIT              (1UL << 7)
 
-/* UARTFR: Flag Register */
-#define UARTFR_BUSY_MASK            (1UL << 3)
-#define UARTFR_RXFE_MASK            (1UL << 4)
-#define UARTFR_TXFF_MASK            (1UL << 5)
-#define UARTFR_RXFF_MASK            (1UL << 6)
-#define UARTFR_TXFE_MASK            (1UL << 7)
-
-/* UARTIBRD / UARTFBRD: Baud Rate Divisors */
-#define UARTIBRD_DIVINT_MASK        (0x0000FFFFUL)
-#define UARTFBRD_DIVFRAC_MASK       (0x0000003FUL)
-
-/* UARTLCR_H: Line Control Register */
-#define UARTLCR_H_PEN_MASK          (1UL << 1)
-#define UARTLCR_H_EPS_MASK          (1UL << 2)
-#define UARTLCR_H_STP2_MASK         (1UL << 3)
-#define UARTLCR_H_FEN_MASK          (1UL << 4)
-#define UARTLCR_H_WLEN_POS          (5U)
-#define UARTLCR_H_WLEN_MASK         (0x3UL << UARTLCR_H_WLEN_POS)
-#define UARTLCR_H_WLEN_8BIT         (0x3UL << UARTLCR_H_WLEN_POS)
-
-/* UARTCR: Control Register */
-#define UARTCR_UARTEN_MASK          (1UL << 0)
-#define UARTCR_TXE_MASK             (1UL << 8)
-#define UARTCR_RXE_MASK             (1UL << 9)
+/* UARTCR Bitmasks (verified against RP2350.svd) */
+#define UART_CR_UARTEN_BIT              (1UL << 0)
+#define UART_CR_TXE_BIT                 (1UL << 8)
+#define UART_CR_RXE_BIT                 (1UL << 9)
 
 #endif /* UART_HW_H */
