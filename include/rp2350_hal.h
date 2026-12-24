@@ -5,6 +5,11 @@
 extern "C" {
 #endif
 
+#include "uart/uart.h"
+#include "uart/uart_hw.h"
+
+uint32_t rp2350_hal_version(void);
+
 #if defined(__riscv)
     /* RISCV files inclusion*/
 #elif defined(__arm__) || defined(__aarch64__)

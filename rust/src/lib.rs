@@ -6,4 +6,7 @@
 unsafe extern "C" {
     /// Returns the packed semantic version of the underlying C `rp2350-hal` library.
     pub fn rp2350_hal_version() -> u32;
+    // TODO: Add Error types
+    pub fn init_uart0() -> u32;
+    pub fn init_uart1() -> u32;
 }
