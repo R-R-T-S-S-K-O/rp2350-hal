@@ -10,7 +10,8 @@
 typedef enum
 {
     CLOCKS_OK = 0,
-    CLOCKS_ERR_ENABLE_TIMEOUT = 1
+    CLOCKS_ERR_ENABLE_TIMEOUT = 1,
+    CLOCKS_ERR_INVALID_ARG = 2
 } clocks_status_t;
 
 /**

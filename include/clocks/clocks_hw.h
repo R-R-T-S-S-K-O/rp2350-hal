@@ -30,4 +30,14 @@
 /* CLK_PERI_SELECTED Bitmasks */
 #define CLK_PERI_SELECTED_BIT           (1UL << 0)
 
+/* CLK_PERI_CTRL AUXSRC Values (verified against RP2350.svd) */
+#define CLK_PERI_AUXSRC_CLK_SYS         (0UL)
+#define CLK_PERI_AUXSRC_PLL_SYS         (1UL)
+#define CLK_PERI_AUXSRC_PLL_USB         (2UL)
+#define CLK_PERI_AUXSRC_ROSC_PH         (3UL)
+#define CLK_PERI_AUXSRC_XOSC            (4UL)
+#define CLK_PERI_AUXSRC_GPIN0           (5UL)
+#define CLK_PERI_AUXSRC_GPIN1           (6UL)
+#define CLK_PERI_AUXSRC_MAX             (6UL)
+
 #endif /* CLOCKS_HW_H */
