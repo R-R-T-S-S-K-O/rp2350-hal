@@ -23,6 +23,13 @@ pub enum UartStatus {
     ErrInvalidArg = 5,
 }
 
+#[repr(C)]
+#[derive(Copy, Clone, Eq, PartialEq)]
+pub enum XoscStatus {
+    Ok = 0,
+    ErrTimeout = 1,
+}
+
 unsafe extern "C" {
     /// Returns the packed semantic version of the underlying C `rp2350-hal` library.
     pub fn rp2350_hal_version() -> u32;
@@ -59,4 +66,6 @@ unsafe extern "C" {
 
     /// Waits until `BUSY` clears so the last bit has left the TX pin.
     pub fn uart_flush(id: UartId) -> UartStatus;
+    ///
+    pub fn xosc_init() -> XoscStatus;
 }

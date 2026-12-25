@@ -1,0 +1,211 @@
+[1mdiff --git a/rust/src/lib.rs b/rust/src/lib.rs[m
+[1mindex c41cba1..33decfb 100644[m
+[1m--- a/rust/src/lib.rs[m
+[1m+++ b/rust/src/lib.rs[m
+[36m@@ -23,6 +23,13 @@[m [mpub enum UartStatus {[m
+     ErrInvalidArg = 5,[m
+ }[m
+ [m
+[32m+[m[32m#[repr(C)][m
+[32m+[m[32m#[derive(Copy, Clone, Eq, PartialEq)][m
+[32m+[m[32mpub enum XoscStatus {[m
+[32m+[m[32m    Ok = 0,[m
+[32m+[m[32m    ErrTimeout = 1,[m
+[32m+[m[32m}[m
+[32m+[m
+ unsafe extern "C" {[m
+     /// Returns the packed semantic version of the underlying C `rp2350-hal` library.[m
+     pub fn rp2350_hal_version() -> u32;[m
+[36m@@ -59,4 +66,6 @@[m [munsafe extern "C" {[m
+ [m
+     /// Waits until `BUSY` clears so the last bit has left the TX pin.[m
+     pub fn uart_flush(id: UartId) -> UartStatus;[m
+[32m+[m[32m    ///[m
+[32m+[m[32m    pub fn xosc_init() -> XoscStatus;[m
+ }[m
+\ No newline at end of file[m
+[1mdiff --git a/tests/Makefile b/tests/Makefile[m
+[1mindex b9f0dcb..cd61538 100644[m
+[1m--- a/tests/Makefile[m
+[1m+++ b/tests/Makefile[m
+[36m@@ -4,8 +4,14 @@[m [mTARGET_NAME_RV32 := $(basename $(notdir $(TARGET_JSON_RV32)))[m
+ BIN_NAME         := rp2350-test-bin[m
+ FIRMWARE_RV32    := target/$(TARGET_NAME_RV32)/debug/$(BIN_NAME)[m
+ HAL_LIB          := ../.build/librp2350-hal.a[m
+[32m+[m[32mHW_LINKER_SCRIPT := $(CURDIR)/hardware.ld[m
+ [m
+[31m-REQUIRED_SYMS    := rp2350_hal_version \[m
+[32m+[m[32mGDB_BIN          ?= riscv64-elf-gdb[m
+[32m+[m[32mSERIAL_DEV       ?= /dev/ttyACM0[m
+[32m+[m[32mBAUD_RATE        ?= 115200[m
+[32m+[m
+[32m+[m[32mREQUIRED_SYMS    := _picobin_block \[m
+[32m+[m[32m                    rp2350_hal_version \[m
+                     clocks_enable_peri \[m
+                     gpios_init_uart0 \[m
+                     gpios_init_uart1 \[m
+[36m@@ -18,16 +24,23 @@[m [mREQUIRED_SYMS    := rp2350_hal_version \[m
+                     uart_puts \[m
+                     uart_flush[m
+ [m
+[31m-.PHONY: all setup build verify-symbols test test_rv32 clean[m
+[32m+[m[32m.PHONY: all setup build build_hw verify-symbols verify-hw test test_rv32 flash openocd gdb serial clean[m
+ [m
+ all: test[m
+ [m
+ setup:[m
+[31m-	sudo dnf install qemu-system-riscv gdb[m
+[32m+[m	[32msudo dnf install qemu-system-riscv gdb openocd picocom[m
+ [m
+[32m+[m[32m# QEMU build (default linker script -> 0x80000000)[m
+ build:[m
+ 	RUSTC_BOOTSTRAP=1 cargo build --target $(TARGET_JSON_RV32) -Z build-std=core -Z json-target-spec[m
+ [m
+[32m+[m[32m# Hardware build (hardware.ld -> Flash 0x10000000 / RAM 0x20000000 + .picobin_block)[m
+[32m+[m[32mbuild_hw:[m
+[32m+[m	[32m@test -f "$(HW_LINKER_SCRIPT)" || { printf "Missing linker script: %s\n" "$(HW_LINKER_SCRIPT)" >&2; exit 1; }[m
+[32m+[m	[32m@test "$(HW_LINKER_SCRIPT)" -nt "$(FIRMWARE_RV32)" && touch src/main.rs || true[m
+[32m+[m	[32mRUSTC_BOOTSTRAP=1 RUSTFLAGS="-C link-arg=-T$(HW_LINKER_SCRIPT)" cargo build --target $(TARGET_JSON_RV32) -Z build-std=core -Z json-target-spec[m
+[32m+[m
+ verify-symbols:[m
+ 	@test -f "$(HAL_LIB)" || { printf "Missing static lib: %s (run make in repo root)\n" "$(HAL_LIB)" >&2; exit 1; }[m
+ 	@syms="$$(llvm-nm --defined-only -g "$(HAL_LIB)")"; \[m
+[36m@@ -36,6 +49,11 @@[m [mverify-symbols:[m
+ 	done[m
+ 	@printf "\033[1;32mAll required symbols exported.\033[0m\n"[m
+ [m
+[32m+[m[32mverify-hw: build_hw[m
+[32m+[m	[32m@test -f "$(FIRMWARE_RV32)" || { printf "Missing ELF: %s\n" "$(FIRMWARE_RV32)" >&2; exit 1; }[m
+[32m+[m	[32mllvm-readelf -S "$(FIRMWARE_RV32)" | grep -q '\.picobin_block' || { printf "MISSING SECTION: .picobin_block (check EXTERN(_picobin_block) and KEEP in hardware.ld)\n" >&2; exit 1; }[m
+[32m+[m	[32mpicotool info -a "$(FIRMWARE_RV32)" -t elf[m
+[32m+[m
+ test: verify-symbols test_rv32[m
+ [m
+ test_rv32: build[m
+[36m@@ -43,5 +61,47 @@[m [mtest_rv32: build[m
+ 	@test -f "$(FIRMWARE_RV32)" || { printf "Missing ELF: %s\n" "$(FIRMWARE_RV32)" >&2; exit 1; }[m
+ 	$(QEMU_RV32) -machine virt -cpu rv32,zba=true,zbb=true,zbs=true,zcb=true -bios none -nographic -kernel "$(FIRMWARE_RV32)"[m
+ [m
+[32m+[m[32m# Hardware workflow (RP2350 physical board):[m
+[32m+[m[32m# Terminal 1 (with Pico 2 in BOOTSEL): make -C tests flash[m
+[32m+[m[32m# Terminal 2: make -C tests openocd[m
+[32m+[m[32m# Terminal 3 (open before `continue` in GDB): make -C tests serial[m
+[32m+[m[32m# Terminal 4: make -C tests gdb[m
+[32m+[m[32mflash: verify-symbols verify-hw[m
+[32m+[m	[32msudo picotool load -x "$(FIRMWARE_RV32)" -t elf[m
+[32m+[m
+[32m+[m[32mopenocd:[m
+[32m+[m	[32msleep 3[m
+[32m+[m	[32msudo openocd -f interface/cmsis-dap.cfg -c "adapter speed 500" -f target/rp2350-riscv.cfg[m
+[32m+[m
+[32m+[m[32m# Firmware is already flashed to 0x10000000 (do NOT run `load`).[m
+[32m+[m[32m# Use hardware breakpoints (`hbreak`) for code in Flash.[m
+[32m+[m[32m# Open `make -C tests serial` BEFORE running `continue`.[m
+[32m+[m[32m# Inside GDB:[m
+[32m+[m[32m#   set mem inaccessible-by-default off[m
+[32m+[m[32m#   target extended-remote :3333[m
+[32m+[m[32m#   monitor reset halt[m
+[32m+[m[32m#   hbreak main[m
+[32m+[m[32m#   continue[m
+[32m+[m[32m#   hbreak src/main.rs:28[m
+[32m+[m[32m#   continue[m
+[32m+[m[32m#   print st[m
+[32m+[m[32m#   x/1wx 0x40048004[m
+[32m+[m[32m#   delete[m
+[32m+[m[32m#   hbreak uart_flush[m
+[32m+[m[32m#   continue[m
+[32m+[m[32m#   x/1wx 0x40010048[m
+[32m+[m[32m#   x/1wx 0x40070024[m
+[32m+[m[32m#   x/1wx 0x40070028[m
+[32m+[m[32m#   x/1wx 0x4007002c[m
+[32m+[m[32m#   x/1wx 0x40070030[m
+[32m+[m[32m#   continue[m
+[32m+[m[32mgdb: build_hw[m
+[32m+[m	[32m@test -f "$(FIRMWARE_RV32)" || { printf "Missing ELF: %s\n" "$(FIRMWARE_RV32)" >&2; exit 1; }[m
+[32m+[m	[32m$(GDB_BIN) "$(FIRMWARE_RV32)"[m
+[32m+[m
+[32m+[m[32m# Exit picocom: Ctrl+A then Ctrl+X[m
+[32m+[m[32mserial:[m
+[32m+[m	[32msudo picocom -b $(BAUD_RATE) $(SERIAL_DEV) --nolock[m
+[32m+[m
+ clean:[m
+ 	cargo clean[m
+\ No newline at end of file[m
+[1mdiff --git a/tests/src/main.rs b/tests/src/main.rs[m
+[1mindex 2f08033..5d3bb9c 100644[m
+[1m--- a/tests/src/main.rs[m
+[1m+++ b/tests/src/main.rs[m
+[36m@@ -5,9 +5,19 @@[m
+ use core::arch::global_asm;[m
+ use core::ffi::c_char;[m
+ use core::panic::PanicInfo;[m
+[32m+[m[32muse core::ptr::{read_volatile, write_volatile};[m
+ [m
+ use rp2350_hal::{UartId, UartStatus};[m
+ [m
+[32m+[m[32mconst XOSC_CTRL: *mut u32 = 0x4004_8000 as *mut u32;[m
+[32m+[m[32mconst XOSC_STATUS: *const u32 = 0x4004_8004 as *const u32;[m
+[32m+[m[32mconst XOSC_STARTUP: *mut u32 = 0x4004_800c as *mut u32;[m
+[32m+[m
+[32m+[m[32mconst XOSC_CTRL_ENABLE_1_15MHZ: u32 = 0x00fa_baa0;[m
+[32m+[m[32mconst XOSC_STARTUP_DELAY_12MHZ: u32 = 0x0000_00c4;[m
+[32m+[m[32mconst XOSC_STATUS_STABLE: u32 = 1 << 31;[m
+[32m+[m[32mconst XOSC_TIMEOUT: u32 = 100_000;[m
+[32m+[m
+ global_asm!([m
+     ".section .text._start",[m
+     ".globl _start",[m
+[36m@@ -17,6 +27,28 @@[m [mglobal_asm!([m
+     "1:  j 1b",[m
+ );[m
+ [m
+[32m+[m[32mfn xosc_init() -> bool {[m
+[32m+[m[32m    let mut remaining = XOSC_TIMEOUT;[m
+[32m+[m
+[32m+[m[32m    // SAFETY: Direct MMIO access to RP2350 XOSC registers.[m
+[32m+[m[32m    unsafe {[m
+[32m+[m[32m        write_volatile(XOSC_STARTUP, XOSC_STARTUP_DELAY_12MHZ);[m
+[32m+[m[32m        write_volatile(XOSC_CTRL, XOSC_CTRL_ENABLE_1_15MHZ);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    while remaining > 0 {[m
+[32m+[m[32m        // SAFETY: Direct MMIO read of RP2350 XOSC_STATUS register.[m
+[32m+[m[32m        let status = unsafe { read_volatile(XOSC_STATUS) };[m
+[32m+[m[32m        if (status & XOSC_STATUS_STABLE) != 0 {[m
+[32m+[m[32m            return true;[m
+[32m+[m[32m        }[m
+[32m+[m[32m        remaining -= 1;[m
+[32m+[m[32m        core::hint::spin_loop();[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    false[m
+[32m+[m[32m}[m
+[32m+[m
+ #[unsafe(no_mangle)][m
+ pub extern "C" fn main() -> ! {[m
+     // SAFETY: FFI calls into the linked static rp2350-hal C library.[m
+[36m@@ -24,14 +56,16 @@[m [mpub extern "C" fn main() -> ! {[m
+     let _u0: UartStatus = unsafe { rp2350_hal::init_uart0() };[m
+     let _u1: UartStatus = unsafe { rp2350_hal::init_uart1() };[m
+ [m
+[31m-    let st = unsafe { rp2350_hal::uart_init(UartId::Uart0, 4, 12_000_000, 115_200) };[m
+[31m-    if st == UartStatus::Ok {[m
+[31m-        let msg = b"hello\r\n\0";[m
+[31m-        let _ = unsafe { rp2350_hal::uart_configure(UartId::Uart0, 12_000_000, 115_200) };[m
+[31m-        let _ = unsafe { rp2350_hal::uart_putc(UartId::Uart0, b'A') };[m
+[31m-        let _ = unsafe { rp2350_hal::uart_write(UartId::Uart0, b"ok".as_ptr(), 2) };[m
+[31m-        let _ = unsafe { rp2350_hal::uart_puts(UartId::Uart0, msg.as_ptr() as *const c_char) };[m
+[31m-        let _ = unsafe { rp2350_hal::uart_flush(UartId::Uart0) };[m
+[32m+[m[32m    if xosc_init() {[m
+[32m+[m[32m        let st = unsafe { rp2350_hal::uart_init(UartId::Uart0, 4, 12_000_000, 115_200) };[m
+[32m+[m[32m        if st == UartStatus::Ok {[m
+[32m+[m[32m            let msg = b"hello\r\n\0";[m
+[32m+[m[32m            let _ = unsafe { rp2350_hal::uart_configure(UartId::Uart0, 12_000_000, 115_200) };[m
+[32m+[m[32m            let _ = unsafe { rp2350_hal::uart_putc(UartId::Uart0, b'A') };[m
+[32m+[m[32m            let _ = unsafe { rp2350_hal::uart_write(UartId::Uart0, b"ok".as_ptr(), 2) };[m
+[32m+[m[32m            let _ = unsafe { rp2350_hal::uart_puts(UartId::Uart0, msg.as_ptr() as *const c_char) };[m
+[32m+[m[32m            let _ = unsafe { rp2350_hal::uart_flush(UartId::Uart0) };[m
+[32m+[m[32m        }[m
+     }[m
+ [m
+     loop {[m
