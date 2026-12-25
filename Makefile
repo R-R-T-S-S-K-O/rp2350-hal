@@ -13,6 +13,7 @@ VENV_PIP := $(VENV_DIR)/bin/pip
 TEST_DIR := ./tests
 
 RV32_CMAKE_TOOLCHAIN := cmake/toolchains/rv32-toolchain.cmake
+RV32_RUST_TARGET := rust/targets/riscv32imac-rp2350-hazard3.json
 
 NINJA_BIN := $(shell ls ~/.pico-sdk/ninja/*/ninja 2>/dev/null | head -n 1)
 ifeq ($(NINJA_BIN),)
@@ -36,7 +37,7 @@ GDB_RV32      ?= gdb
 GDB_PORT      ?= 1234
 TEST_ELF_RV32 := $(TEST_DIR)/target/riscv32imac-rp2350-hazard3/debug/rp2350-test-bin
 
-.PHONY: clean all build setup tests tests_dbg dbg_rv32
+.PHONY: clean all build build-rust verify-symbols setup tests tests_dbg dbg_rv32
 
 all:
 	@printf "\033[1;32mPreparing Project...\033[0m\n"
@@ -51,8 +52,17 @@ build:
 		$(CMAKE_EXTRA_FLAGS)
 	cmake --build $(C_ASM_BUILD_DIR)
 
+build-rust: build
+	RUSTC_BOOTSTRAP=1 cargo build \
+		--manifest-path rust/Cargo.toml \
+		--target $(RV32_RUST_TARGET) \
+		-Z build-std=core -Z json-target-spec
+
+verify-symbols: build
+	$(MAKE) -C $(TEST_DIR) verify-symbols
+
 tests: build
-	$(MAKE) -C $(TEST_DIR) test_rv32
+	$(MAKE) -C $(TEST_DIR) test
 
 tests_dbg: dbg_rv32
 
