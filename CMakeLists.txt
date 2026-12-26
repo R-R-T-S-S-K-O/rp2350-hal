@@ -1,7 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
 #
-# Copyright (c) 2026 R.R.T.S.S.K.O
-#
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -84,7 +82,12 @@ endif()
 if(TARGET_ARCH STREQUAL "riscv32")
     target_sources(rp2350-hal
         PRIVATE
+            src/rp2350_hal.c
+            src/gpios.c
             src/riscv/riscv_picobin_block.S
+            src/uart.c
+            src/clocks.c
+            src/xosc.c
     )
 
     target_link_options(rp2350-hal

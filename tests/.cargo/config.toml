@@ -1,0 +1,11 @@
+[build]
+target = "targets/riscv32imac-rp2350-hazard3.json"
+
+[unstable]
+build-std = ["core"]
+build-std-features = ["compiler-builtins-mem"]
+
+[target.'cfg(all())']
+rustflags = [
+  "-C", "link-arg=-Tqemu-virt.ld",
+]
