@@ -33,6 +33,7 @@
 #define UART_FBRD_MAX_EXCLUSIVE     (64U)
 #define UART_CLK_HZ_MAX             (UINT32_MAX / UART_BAUD_DIV_SCALE)
 
+/** @brief Returns the MMIO base address for the given UART instance, or 0 if invalid. */
 static uint32_t uart_get_base(uart_id_t id)
 {
     uint32_t base = 0UL;
@@ -52,6 +53,7 @@ static uint32_t uart_get_base(uart_id_t id)
     return base;
 }
 
+/** @brief Returns the RESETS peripheral bitmask for the given UART instance, or 0 if invalid. */
 static uint32_t uart_get_reset_mask(uart_id_t id)
 {
     uint32_t mask = 0UL;
@@ -71,6 +73,7 @@ static uint32_t uart_get_reset_mask(uart_id_t id)
     return mask;
 }
 
+/** @brief Clears the given reset mask and polls RESET_DONE with a bounded timeout. */
 static resets_status_t uart_release_reset_mask(uint32_t reset_mask)
 {
     uint32_t polls = 0UL;
@@ -91,6 +94,7 @@ static resets_status_t uart_release_reset_mask(uint32_t reset_mask)
     return status;
 }
 
+/** @brief Polls UARTFR until all bits in flag_mask clear, with a bounded timeout. */
 static uart_status_t uart_wait_flag_clear(uint32_t base, uint32_t flag_mask)
 {
     uint32_t polls = 0UL;
@@ -109,6 +113,7 @@ static uart_status_t uart_wait_flag_clear(uint32_t base, uint32_t flag_mask)
     return status;
 }
 
+/** @brief Computes integer (IBRD) and fractional (FBRD) baud-rate divisors from clk_peri and baud. */
 static uart_status_t uart_compute_divisors(uint32_t peri_clk_hz,
                                            uint32_t baud,
                                            uint32_t *out_ibrd,
@@ -147,6 +152,7 @@ static uart_status_t uart_compute_divisors(uint32_t peri_clk_hz,
     return status;
 }
 
+/** @brief Programs IBRD/FBRD, configures 8N1+FIFO (LCR_H), and enables UART/TX/RX. */
 uart_status_t uart_configure(uart_id_t id,
                              uint32_t peri_clk_hz,
                              uint32_t baud)
@@ -187,6 +193,7 @@ uart_status_t uart_configure(uart_id_t id,
     return status;
 }
 
+/** @brief Full bring-up: enables clk_peri, releases reset, configures GPIOs, and calls uart_configure(). */
 uart_status_t uart_init(uart_id_t id,
                         uint32_t auxsrc,
                         uint32_t peri_clk_hz,
@@ -214,6 +221,7 @@ uart_status_t uart_init(uart_id_t id,
     return status;
 }
 
+/** @brief Releases UART0 reset and configures UART0 GPIOs (no clock/PL011 config). */
 uart_status_t init_uart0(void)
 {
     uart_status_t status = UART_OK;
@@ -229,6 +237,7 @@ uart_status_t init_uart0(void)
     return status;
 }
 
+/** @brief Releases UART1 reset and configures UART1 GPIOs (no clock/PL011 config). */
 uart_status_t init_uart1(void)
 {
     uart_status_t status = UART_OK;
@@ -244,6 +253,7 @@ uart_status_t init_uart1(void)
     return status;
 }
 
+/** @brief Waits for TX FIFO space (!TXFF) and writes one byte to UARTDR. */
 uart_status_t uart_putc(uart_id_t id, uint8_t ch)
 {
     uart_status_t status = UART_OK;
@@ -261,6 +271,7 @@ uart_status_t uart_putc(uart_id_t id, uint8_t ch)
     return status;
 }
 
+/** @brief Transmits len raw bytes sequentially via uart_putc(). */
 uart_status_t uart_write(uart_id_t id, const uint8_t *data, size_t len)
 {
     uart_status_t status = UART_OK;
@@ -278,6 +289,7 @@ uart_status_t uart_write(uart_id_t id, const uint8_t *data, size_t len)
     return status;
 }
 
+/** @brief Transmits a NUL-terminated C string sequentially via uart_putc(). */
 uart_status_t uart_puts(uart_id_t id, const char *str)
 {
     uart_status_t status = UART_OK;
@@ -295,6 +307,7 @@ uart_status_t uart_puts(uart_id_t id, const char *str)
     return status;
 }
 
+/** @brief Polls UARTFR until BUSY clears so the last bit has left the TX pin. */
 uart_status_t uart_flush(uart_id_t id)
 {
     uart_status_t status = UART_OK;

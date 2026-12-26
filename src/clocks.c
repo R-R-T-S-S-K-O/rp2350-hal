@@ -17,7 +17,7 @@
 #define REG32(addr)                     (*(volatile uint32_t *)(uintptr_t)(addr))
 #define CLOCKS_WAIT_MAX_POLLS           (1000000UL)
 
-// TODO: Document clocks files and functions
+/** @brief Stops clk_peri, selects auxsrc with divide-by-1, and re-enables it with bounded polling. */
 clocks_status_t clocks_enable_peri(uint32_t auxsrc)
 {
     clocks_status_t status = CLOCKS_OK;

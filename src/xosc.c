@@ -6,9 +6,18 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+/**
+ * @file xosc.c
+ * @brief RP2350 external crystal oscillator (XOSC) initialization implementation.
+ */
+
 #include "xosc.h"
 
-xosc_status_t xosc_init(void)
+/**
+ * @brief Configures XOSC_STARTUP (12 MHz), enables XOSC (1-15 MHz), and polls STABLE.
+ * @return XOSC_OK on stabilization, or XOSC_ERR_TIMEOUT if the polling loop expires.
+ */
+__attribute__((always_inline)) static inline xosc_status_t xosc_xosc_init(void)
 {
     xosc_status_t status = XOSC_ERR_TIMEOUT;
     uint32_t remaining = XOSC_STABLE_TIMEOUT;
@@ -25,4 +34,10 @@ xosc_status_t xosc_init(void)
     }
 
     return status;
+}
+
+/** @brief Public wrapper around xosc_xosc_init(). */
+xosc_status_t xosc_init(void)
+{
+    return xosc_xosc_init();
 }
