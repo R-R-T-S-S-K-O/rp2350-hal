@@ -1,5 +1,5 @@
 [build]
-target = "targets/riscv32imac-rp2350-hazard3.json"
+target = "riscv32imac-rp2350-hazard3.json"
 
 [unstable]
 build-std = ["core", "compiler_builtins"]
