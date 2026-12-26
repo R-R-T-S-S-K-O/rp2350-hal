@@ -1,32 +1,47 @@
 use std::env;
-use std::path::{Path, PathBuf};
+use std::fs;
+use std::path::PathBuf;
 
 fn main() {
-    // Resolve paths and target triple from Cargo environment.
-    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let hal_root = manifest_dir.parent().unwrap().canonicalize().unwrap();
+    let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let target = env::var("TARGET").unwrap();
 
-    // Prevent Rust flags from leaking into the CMake build.
+    // Supporta sia un crate self-contained (crates.io) sia la sottocartella `rust/` (path / git).
+    let hal_root = if manifest_dir.join("CMakeLists.txt").exists() {
+        manifest_dir
+    } else {
+        manifest_dir
+            .parent()
+            .expect("rp2350-hal manifest directory has no parent")
+            .to_path_buf()
+    }
+    .canonicalize()
+    .expect("Failed to canonicalize rp2350-hal root directory");
+
+    // Evita che i flag Rust finiscano nella build CMake.
     unsafe {
         env::set_var("CARGO_ENCODED_RUSTFLAGS", "");
     }
 
-    // Configure CMake build for the C HAL library.
+    // Configura la build CMake della libreria HAL in C.
     let mut cfg = cmake::Config::new(&hal_root);
     cfg.no_build_target(true)
         .cflag("")
         .asmflag("")
         .always_configure(false);
 
-    // Use Pico SDK Ninja if available.
-    let pico_ninja = Path::new("/home/ale/.pico-sdk/ninja/v1.13.2/ninja");
-    if pico_ninja.exists() {
-        cfg.define("CMAKE_MAKE_PROGRAM", pico_ninja);
+    // Usa Ninja del Pico SDK se presente, senza hardcodare il nome utente.
+    if let Some(home) = env::var_os("HOME") {
+        let pico_ninja = PathBuf::from(home).join(".pico-sdk/ninja/v1.13.2/ninja");
+        if pico_ninja.exists() {
+            cfg.define("CMAKE_MAKE_PROGRAM", pico_ninja);
+        }
     }
 
-    // Select CMake toolchain and architecture based on Rust target.
-    if target.contains("riscv32") {
+    // Seleziona toolchain CMake e architettura in base al target Rust.
+    let is_riscv32 = target.contains("riscv32");
+    if is_riscv32 {
         let toolchain = hal_root.join("cmake/toolchains/rv32-toolchain.cmake");
         cfg.define("CMAKE_TOOLCHAIN_FILE", toolchain)
             .define("TARGET_ARCH", "riscv32")
@@ -40,22 +55,51 @@ fn main() {
 
     let dst = cfg.build();
 
-    // Link the compiled static library.
-    println!("cargo:rustc-link-search=native={}/build", dst.display());
-    println!("cargo:rustc-link-lib=static=rp2350-hal");
-
-    // Keep the RISC-V picobin metadata block from being garbage-collected.
-    if target.contains("riscv32") {
-        println!("cargo:rustc-link-arg=--undefined=_picobin_block");
+    // Link della libreria statica (si propaga ai crate dipendenti).
+    // Su RISC-V `+whole-archive` forza l'estrazione del `.o` che contiene `_picobin_block`
+    // anche se nessun simbolo Rust lo richiama direttamente.
+    println!(
+        "cargo::rustc-link-search=native={}",
+        dst.join("build").display()
+    );
+    if is_riscv32 {
+        println!("cargo::rustc-link-lib=static:+whole-archive=rp2350-hal");
+    } else {
+        println!("cargo::rustc-link-lib=static=rp2350-hal");
     }
 
-    // Export linker script directory to dependent crates.
-    let linker_dir = hal_root.join("linker");
-    println!("cargo:linker_dir={}", linker_dir.display());
+    // Copia memory.x in OUT_DIR: sicuro anche con cache read-only di git/crates.io.
+    let memory_x_src = hal_root.join("linker/memory.x");
+    let memory_x_dst = out_dir.join("memory.x");
+    fs::copy(&memory_x_src, &memory_x_dst).unwrap_or_else(|e| {
+        panic!(
+            "Failed to copy {} to {}: {e}",
+            memory_x_src.display(),
+            memory_x_dst.display()
+        )
+    });
 
-    // Trigger rebuilds when C sources, headers, or linker scripts change.
-    println!("cargo:rerun-if-changed={}", hal_root.join("CMakeLists.txt").display());
-    println!("cargo:rerun-if-changed={}", hal_root.join("include").display());
-    println!("cargo:rerun-if-changed={}", hal_root.join("src").display());
-    println!("cargo:rerun-if-changed={}", linker_dir.join("memory.x").display());
+    // `rustc-link-search` si propaga in automatico: ai crate dipendenti basta `INCLUDE memory.x`.
+    println!("cargo::rustc-link-search={}", out_dir.display());
+    // Espone anche `DEP_RP2350_HAL_LINKER_DIR` (richiede `links = "rp2350-hal"` in Cargo.toml).
+    println!("cargo::metadata=linker_dir={}", out_dir.display());
+
+    // Riesegue la build se cambiano sorgenti C, header, file CMake o memory.x.
+    println!(
+        "cargo::rerun-if-changed={}",
+        hal_root.join("CMakeLists.txt").display()
+    );
+    println!(
+        "cargo::rerun-if-changed={}",
+        hal_root.join("cmake").display()
+    );
+    println!(
+        "cargo::rerun-if-changed={}",
+        hal_root.join("include").display()
+    );
+    println!(
+        "cargo::rerun-if-changed={}",
+        hal_root.join("src").display()
+    );
+    println!("cargo::rerun-if-changed={}", memory_x_src.display());
 }
