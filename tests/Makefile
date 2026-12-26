@@ -1,28 +1,29 @@
-QEMU_RV32        := qemu-system-riscv32
-TARGET_JSON_RV32 := targets/riscv32imac-rp2350-hazard3.json
-TARGET_NAME_RV32 := $(basename $(notdir $(TARGET_JSON_RV32)))
-BIN_NAME         := rp2350-test-bin
-FIRMWARE_RV32    := target/$(TARGET_NAME_RV32)/debug/$(BIN_NAME)
-HAL_LIB          := ../.build/librp2350-hal.a
-HW_LINKER_SCRIPT := $(CURDIR)/hardware.ld
+QEMU_RV32			:= qemu-system-riscv32
+TARGET_JSON_RV32	:= targets/riscv32imac-rp2350-hazard3.json
+TARGET_NAME_RV32	:= $(basename $(notdir $(TARGET_JSON_RV32)))
+BIN_NAME			:= rp2350-test-bin
+FIRMWARE_RV32		:= target/$(TARGET_NAME_RV32)/debug/$(BIN_NAME)
+HAL_LIB				:= ../.build/librp2350-hal.a
+HW_LINKER_SCRIPT	:= $(CURDIR)/hardware.ld
 
-GDB_BIN          ?= riscv64-elf-gdb
-SERIAL_DEV       ?= /dev/ttyACM0
-BAUD_RATE        ?= 115200
+GDB_BIN				?= riscv64-elf-gdb
+SERIAL_DEV			?= /dev/ttyACM0
+BAUD_RATE			?= 115200
 
-REQUIRED_SYMS    := _picobin_block \
-                    rp2350_hal_version \
-                    clocks_enable_peri \
-                    gpios_init_uart0 \
-                    gpios_init_uart1 \
-                    init_uart0 \
-                    init_uart1 \
-                    uart_init \
-                    uart_configure \
-                    uart_putc \
-                    uart_write \
-                    uart_puts \
-                    uart_flush
+REQUIRED_SYMS	:= _picobin_block \
+rp2350_hal_version \
+					clocks_enable_peri \
+					gpios_init_uart0 \
+					gpios_init_uart1 \
+					init_uart0 \
+					init_uart1 \
+					uart_init \
+					uart_configure \
+					uart_putc \
+					uart_write \
+					uart_puts \
+					uart_flush \
+					xosc_init
 
 .PHONY: all setup build build_hw verify-symbols verify-hw test test_rv32 flash openocd gdb serial clean
 
